@@ -11,8 +11,10 @@ def subscription_keyboard():
 def main_menu():
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="📝 Test Yechish"), KeyboardButton(text="💰 Balans")],
-            [KeyboardButton(text="👥 Referal"), KeyboardButton(text="📊 Mening Natijam")],
+            # Referal tizimi HOZIRCHA O'CHIRILGAN — shuning uchun menyudan olib tashlandi.
+            # [KeyboardButton(text="📝 Test Yechish"), KeyboardButton(text="💰 Balans")],
+            # [KeyboardButton(text="👥 Referal"), KeyboardButton(text="📊 Mening Natijam")],
+            [KeyboardButton(text="📝 Test Yechish"), KeyboardButton(text="📊 Mening Natijam")],
             [KeyboardButton(text="ℹ️ Ma'lumot")]
         ],
         resize_keyboard=True

@@ -26,15 +26,15 @@ REQUIRED_CHANNELS = [
     {"id": "@kanal1", "name": "Kanal 1", "url": "https://t.me/kanal1"},
     {"id": "@kanal2", "name": "Kanal 2", "url": "https://t.me/kanal2"},
 ]
-QUIZ_REFERRAL_REQUIRED = 5  # Test uchun kerak referallar
-REFERRAL_BONUS = 1          # Har referalga ball
+# QUIZ_REFERRAL_REQUIRED = 5  # Test uchun kerak referallar (HOZIRCHA O'CHIRILGAN)
+# REFERRAL_BONUS = 1          # Har referalga ball (HOZIRCHA O'CHIRILGAN)
 ```
 
 ## 👤 Foydalanuvchi Paneli
 - `/start` — Botni boshlash, obuna tekshirish, ro'yxat
 - 📝 Test Yechish — Faol testni yechish
 - 💰 Balans — Ball va referallar
-- 👥 Referal — Havola va statistika
+- 👥 Referal — (HOZIRCHA O'CHIRILGAN)
 - 📊 Mening Natijam — Shaxsiy natija
 
 ## 🔐 Admin Panel (`/admin`)

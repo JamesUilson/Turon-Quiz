@@ -7,7 +7,7 @@ from aiogram.filters import CommandStart, Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 
-from config import WELCOME_TEXT, QUIZ_REFERRAL_REQUIRED
+from config import WELCOME_TEXT
 from database.db import (
     get_user, create_user, update_user_profile, get_user_by_referral_code,
     get_active_quizzes, get_quiz_by_id, get_random_questions, has_user_completed_quiz,
@@ -65,27 +65,30 @@ def build_question_text(q: dict, q_index: int, total: int,
 async def cmd_start(message: Message, state: FSMContext, bot: Bot):
     await state.clear()
     user_id = message.from_user.id
-    args = message.text.split()
+    # Referal tizimi HOZIRCHA O'CHIRILGAN — start param orqali referal qabul qilinmaydi.
+    # args = message.text.split()
+    # referred_by = None
+    #
+    # if len(args) > 1:
+    #     referrer = await get_user_by_referral_code(args[1])
+    #     if referrer and referrer['telegram_id'] != user_id:
+    #         referred_by = referrer['telegram_id']
     referred_by = None
-
-    if len(args) > 1:
-        referrer = await get_user_by_referral_code(args[1])
-        if referrer and referrer['telegram_id'] != user_id:
-            referred_by = referrer['telegram_id']
 
     existing = await get_user(user_id)
     if not existing:
         await create_user(user_id, message.from_user.username, referred_by)
-        if referred_by:
-            try:
-                await bot.send_message(
-                    referred_by,
-                    f"🎉 Yangi referal!\n"
-                    f"👤 {message.from_user.full_name} sizning havolangiz orqali qo'shildi!\n"
-                    f"💰 Balansingiz +1 ball oshdi.",
-                )
-            except Exception:
-                pass
+        # Referal xabarnomasi HOZIRCHA O'CHIRILGAN.
+        # if referred_by:
+        #     try:
+        #         await bot.send_message(
+        #             referred_by,
+        #             f"🎉 Yangi referal!\n"
+        #             f"👤 {message.from_user.full_name} sizning havolangiz orqali qo'shildi!\n"
+        #             f"💰 Balansingiz +1 ball oshdi.",
+        #         )
+        #     except Exception:
+        #         pass
 
     subscribed = await check_subscription(bot, user_id)
     if not subscribed:
@@ -178,35 +181,11 @@ async def quiz_menu(message: Message, state: FSMContext):
         await message.answer("Avval ro'yxatdan o'ting!")
         return
 
-    can, ref_count = await can_take_quiz(user_id)
-    if not can:
-        bot_me = await message.bot.get_me()
-        ref_link = f"https://t.me/{bot_me.username}?start={user['referral_code']}"
-        remaining = QUIZ_REFERRAL_REQUIRED - ref_count
-        filled = min(ref_count, QUIZ_REFERRAL_REQUIRED)
-        bar = "🟩" * filled + "⬜" * (QUIZ_REFERRAL_REQUIRED - filled)
-        share_text = (
-            "🎯 Viktorinada ishtirok eting va sovrin yutib oling!\n\n"
-            "📝 Bilim va ziyrakligingizni sinab ko'ring!\n"
-            "👇 Ro'yxatdan o'ting:\n" + ref_link
-        )
-        share_enc = share_text.replace(" ", "%20").replace("\n", "%0A")
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📤 Do'stlarga Ulashish",
-                url=f"https://t.me/share/url?url={ref_link}&text={share_enc}")],
-            [InlineKeyboardButton(text="📋 Havolani Nusxalash",
-                callback_data=f"copy_ref_{user['referral_code']}")]
-        ])
-        await send_photo_or_text(
-            message, "referral",
-            f"🔒 <b>Test yechish uchun do'stlar taklif qiling!</b>\n\n"
-            f"{bar}\n"
-            f"Taklif qilganlar: <b>{ref_count}/{QUIZ_REFERRAL_REQUIRED}</b> ta\n"
-            f"Qolgan: <b>{remaining}</b> ta\n\n"
-            f"Sizning havola:\n<code>{ref_link}</code>",
-            reply_markup=kb
-        )
-        return
+    # Referal majburiyati HOZIRCHA O'CHIRILGAN.
+    # can, ref_count = await can_take_quiz(user_id)
+    # if not can:
+    #     ... referal ekran ...
+    #     return
 
     active_quizzes = await get_active_quizzes()
     if not active_quizzes:
@@ -507,8 +486,9 @@ async def _finish_quiz(ctx, state: FSMContext, is_timeout: bool = False):
         f"📈 Foiz: <b>{pct}%</b>\n"
         f"⏱ Yechish vaqti: <b>{fmt_duration(duration)}</b>\n"
         f"🎯 Baho: {grade}\n\n"
-        f"🕐 Natijalar tez orada e'lon qilinadi!\n"
-        f"Ishtirokingiz uchun <b>rahmat!</b> 🙏"
+        f"🙏 Ishtirokingiz uchun <b>rahmat!</b>\n\n"
+        f"📹 <b>Kuchkarov_blog</b> sahifasiga obuna bo'lishni unutmang: @kuchkarov_blog\n"
+        f"🕐 Natijalar tez orada e'lon qilinadi."
     )
 
     try:
@@ -520,120 +500,23 @@ async def _finish_quiz(ctx, state: FSMContext, is_timeout: bool = False):
         await bot.send_message(user_id, result_text, parse_mode="HTML",
                                reply_markup=main_menu())
 
-# ========== BALANS ==========
-@router.message(F.text == "💰 Balans")
-async def show_balance(message: Message):
-    user = await get_user(message.from_user.id)
-    if not user:
-        return
-    bot_me = await message.bot.get_me()
-    ref_link = f"https://t.me/{bot_me.username}?start={user['referral_code']}"
-    remaining = max(0, QUIZ_REFERRAL_REQUIRED - user['referral_count'])
-    filled = min(user['referral_count'], QUIZ_REFERRAL_REQUIRED)
-    bar = "🟩" * filled + "⬜" * (QUIZ_REFERRAL_REQUIRED - filled)
+# ========== BALANS (HOZIRCHA O'CHIRILGAN — referal tizimi bilan bog'liq) ==========
+# @router.message(F.text == "💰 Balans")
+# async def show_balance(message: Message):
+#     ...
 
-    await send_photo_or_text(
-        message, "balance",
-        f"💰 <b>Balans</b>\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"💎 Balans: <b>{user['balance']} ball</b>\n"
-        f"👥 Referallar: <b>{user['referral_count']}</b> ta\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"Test uchun progress:\n{bar}\n"
-        f"<b>{user['referral_count']}/{QUIZ_REFERRAL_REQUIRED}</b> ta "
-        f"({'✅ Test yechish mumkin!' if remaining == 0 else f'Yana {remaining} ta kerak'})\n\n"
-        f"🔗 Referal havola:\n<code>{ref_link}</code>"
-    )
-
-# ========== REFERAL ==========
-@router.message(F.text == "👥 Referal")
-async def show_referral(message: Message):
-    user = await get_user(message.from_user.id)
-    if not user:
-        return
-    bot_me = await message.bot.get_me()
-    ref_link = f"https://t.me/{bot_me.username}?start={user['referral_code']}"
-    ref_count = user['referral_count']
-    remaining = max(0, QUIZ_REFERRAL_REQUIRED - ref_count)
-    filled = min(ref_count, QUIZ_REFERRAL_REQUIRED)
-    bar = "🟩" * filled + "⬜" * (QUIZ_REFERRAL_REQUIRED - filled)
-    status_emoji = "✅" if ref_count >= QUIZ_REFERRAL_REQUIRED else "⏳"
-    status_text  = "Test yechish mumkin!" if ref_count >= QUIZ_REFERRAL_REQUIRED else f"Yana {remaining} ta kerak"
-
-    share_text = (
-        "🎯 Viktorinada ishtirok eting va sovrin yutib oling!\n\n"
-        "📝 Bilim va ziyrakligingizni sinab ko'ring!\n"
-        "🏆 G'oliblar qimmatli sovrinlar bilan taqdirlanadi!\n\n"
-        "👇 Ro'yxatdan o'ting:\n" + ref_link
-    )
-    share_enc = share_text.replace(" ", "%20").replace("\n", "%0A")
-
-    caption = (
-        f"👥 <b>Referal Dasturi</b>\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"{bar}\n"
-        f"Taklif qilganlar: <b>{ref_count}/{QUIZ_REFERRAL_REQUIRED}</b> ta\n"
-        f"{status_emoji} Holat: <b>{status_text}</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"💰 Har bir do'st uchun: <b>+1 ball</b>\n"
-        f"🎯 5 ta do'st = Test yechish huquqi\n\n"
-        f"🔗 Sizning havola:\n<code>{ref_link}</code>"
-    )
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📤 Do'stlarga Ulashish",
-            url=f"https://t.me/share/url?url={ref_link}&text={share_enc}")],
-        [InlineKeyboardButton(text="📋 Havolani Nusxalash",
-            callback_data=f"copy_ref_{user['referral_code']}")],
-        [InlineKeyboardButton(text="🔄 Yangilash", callback_data="refresh_referral")]
-    ])
-    await send_photo_or_text(message, "referral", caption, reply_markup=kb)
-
-@router.callback_query(F.data == "refresh_referral")
-async def refresh_referral(call: CallbackQuery):
-    user = await get_user(call.from_user.id)
-    if not user:
-        return
-    bot_me = await call.bot.get_me()
-    ref_link = f"https://t.me/{bot_me.username}?start={user['referral_code']}"
-    ref_count = user['referral_count']
-    remaining = max(0, QUIZ_REFERRAL_REQUIRED - ref_count)
-    filled = min(ref_count, QUIZ_REFERRAL_REQUIRED)
-    bar = "🟩" * filled + "⬜" * (QUIZ_REFERRAL_REQUIRED - filled)
-    status_emoji = "✅" if ref_count >= QUIZ_REFERRAL_REQUIRED else "⏳"
-    status_text  = "Test yechish mumkin!" if ref_count >= QUIZ_REFERRAL_REQUIRED else f"Yana {remaining} ta kerak"
-    share_text = (
-        "🎯 Viktorinada ishtirok eting va sovrin yutib oling!\n\n"
-        "📝 Bilim va ziyrakligingizni sinab ko'ring!\n"
-        "👇 Ro'yxatdan o'ting:\n" + ref_link
-    )
-    share_enc = share_text.replace(" ", "%20").replace("\n", "%0A")
-    caption = (
-        f"👥 <b>Referal Dasturi</b>\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"{bar}\n"
-        f"Taklif qilganlar: <b>{ref_count}/{QUIZ_REFERRAL_REQUIRED}</b> ta\n"
-        f"{status_emoji} Holat: <b>{status_text}</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"💰 Har bir do'st uchun: <b>+1 ball</b>\n"
-        f"🎯 5 ta do'st = Test yechish huquqi\n\n"
-        f"🔗 Sizning havola:\n<code>{ref_link}</code>"
-    )
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📤 Do'stlarga Ulashish",
-            url=f"https://t.me/share/url?url={ref_link}&text={share_enc}")],
-        [InlineKeyboardButton(text="📋 Havolani Nusxalash",
-            callback_data=f"copy_ref_{user['referral_code']}")],
-        [InlineKeyboardButton(text="🔄 Yangilash", callback_data="refresh_referral")]
-    ])
-    await edit_or_resend(call, "referral", caption, reply_markup=kb)
-    await call.answer("✅ Yangilandi!")
-
-@router.callback_query(F.data.startswith("copy_ref_"))
-async def copy_ref_link(call: CallbackQuery):
-    code = call.data.replace("copy_ref_", "")
-    bot_me = await call.bot.get_me()
-    ref_link = f"https://t.me/{bot_me.username}?start={code}"
-    await call.answer(f"Havola: {ref_link}", show_alert=True)
+# ========== REFERAL (HOZIRCHA O'CHIRILGAN) ==========
+# @router.message(F.text == "👥 Referal")
+# async def show_referral(message: Message):
+#     ...
+#
+# @router.callback_query(F.data == "refresh_referral")
+# async def refresh_referral(call: CallbackQuery):
+#     ...
+#
+# @router.callback_query(F.data.startswith("copy_ref_"))
+# async def copy_ref_link(call: CallbackQuery):
+#     ...
 
 # ========== MENING NATIJAM — BARCHA TESTLAR ==========
 @router.message(F.text == "📊 Mening Natijam")

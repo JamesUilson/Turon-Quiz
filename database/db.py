@@ -89,8 +89,9 @@ async def create_user(telegram_id: int, username: str, referred_by: int = None):
             VALUES (?, ?, ?, ?)
         """, (telegram_id, username, code, referred_by))
         await db.commit()
-    if referred_by:
-        await increment_referral(referred_by)
+    # Referal tizimi HOZIRCHA O'CHIRILGAN.
+    # if referred_by:
+    #     await increment_referral(referred_by)
 
 async def update_user_profile(telegram_id: int, full_name: str, phone: str):
     async with aiosqlite.connect(DB_PATH) as db:

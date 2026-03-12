@@ -1,5 +1,5 @@
 from aiogram import Bot
-from config import REQUIRED_CHANNELS, QUIZ_REFERRAL_REQUIRED
+from config import REQUIRED_CHANNELS
 from database.db import get_user
 
 async def check_subscription(bot: Bot, user_id: int) -> bool:
@@ -16,8 +16,11 @@ async def can_take_quiz(user_id: int) -> tuple:
     user = await get_user(user_id)
     if not user:
         return False, 0
+    # Referal talabi HOZIRCHA O'CHIRILGAN — testni hamma yecha oladi.
+    # ref_count = user['referral_count']
+    # return ref_count >= QUIZ_REFERRAL_REQUIRED, ref_count
     ref_count = user['referral_count']
-    return ref_count >= QUIZ_REFERRAL_REQUIRED, ref_count
+    return True, ref_count
 
 def fmt_duration(seconds: int) -> str:
     m, s = divmod(int(seconds), 60)
